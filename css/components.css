@@ -113,6 +113,8 @@
 }
 .panel-close { align-self: center; font-size: calc(18px * var(--scale)); }
 .panel-open { position: fixed; left: 8px; top: 50%; transform: translateY(-50%); z-index: 20; padding: 10px; }
+/* Al pulsar, .btn:active lo movía 4px y anulaba el centrado (-50%): el botón saltaba y el clic se perdía. */
+.panel-open:active { transform: translateY(calc(-50% + 4px)); }
 .panel-open .icon { width: 44px; height: 44px; }
 .panel-nav { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .panel-nav .nav-btn { min-width: 96px; }
