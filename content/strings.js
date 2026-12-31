@@ -112,6 +112,7 @@ App.STRINGS = {
   hint: "Casi. Escucha otra vez.",
   hintLook: "Mira bien y prueba otra vez.",
   showAnswer: "Esta es la respuesta. Seguimos.",
+  helpAsk: "¿Quieres ayuda?",
   owlHelp: "Te ayudo.",
 
   // Modo con tiempo
