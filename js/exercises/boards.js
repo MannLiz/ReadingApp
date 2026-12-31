@@ -65,7 +65,7 @@ App.engines = App.engines || {};
           if (a._card.item === c.item) match(a, t, q.first());
           else {
             ctx.wrong(t); ctx.wrong(a);
-            if (q.miss()) reveal();
+            q.miss(reveal);
           }
         });
         board.appendChild(t);
@@ -206,6 +206,7 @@ App.engines = App.engines || {};
     const svg = picBox.querySelector("svg");
     let selected = null;
     const misses = {};
+    const offerAt = {};   // región -> nº de errores en el que se vuelve a ofrecer ayuda
     const keyRows = {};
     codes.forEach(function (c) {
       const row = App.el("button", { class: "key-row" }, [
@@ -220,8 +221,17 @@ App.engines = App.engines || {};
         else {
           ctx.wrong(row);
           misses[rid] = (misses[rid] || 0) + 1;
-          if (misses[rid] === 2) keyRows[assign[rid]].classList.add("hint");
-          if (misses[rid] >= 3) { ctx.flag(assign[rid]); paint(rid, false); }
+          if (offerAt[rid] == null) offerAt[rid] = ctx.maxMistakes;
+          if (misses[rid] >= offerAt[rid] && !offerAt.asking) {
+            offerAt.asking = true;
+            ctx.offerHelp().then(function (yes) {
+              offerAt.asking = false;
+              offerAt[rid] = misses[rid] + ctx.maxMistakes;
+              if (!yes || !ctx.alive()) return;
+              keyRows[assign[rid]].classList.add("hint"); ctx.sound(assign[rid]);
+              setTimeout(function () { if (ctx.alive()) { ctx.flag(assign[rid]); paint(rid, false); } }, 1500);
+            });
+          }
         }
       });
       keyRows[c] = row;
@@ -313,12 +323,12 @@ App.engines = App.engines || {};
             if (App.lower(t.v) === App.lower(targets[pos])) place(b);
             else {
               ctx.wrong(b);
-              if (q.miss()) {
+              q.miss(function () {
                 ctx.flag(container._word, "word");
                 const good = Array.from(bank.children).find(function (x) { return !x.classList.contains("used") && App.lower(x._t.v) === App.lower(targets[pos]); });
                 good.classList.add("reveal");
                 setTimeout(function () { good.classList.remove("reveal"); place(good); }, 1000);
-              }
+              });
             }
           });
           bank.appendChild(b);
@@ -360,12 +370,12 @@ App.engines = App.engines || {};
           } else {
             ctx.wrong(slots.children[pos]);
             App.kb.light(chars[pos]);
-            if (q.miss()) {
+            q.miss(function () {
               ctx.flag(word, "word");
               for (let i = pos; i < chars.length; i++) { slots.children[i].textContent = word.charAt(i); slots.children[i].classList.add("revealed"); }
               App.keyHandler = null;
               setTimeout(resolve, 1500);
-            }
+            });
           }
           return true;
         });

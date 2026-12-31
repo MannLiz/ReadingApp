@@ -69,7 +69,7 @@ App.engines = App.engines || {};
               k++; setTimeout(ask, 900);
             } else {
               ctx.wrong(c);
-              if (q.miss()) reveal();
+              q.miss(reveal);
             }
           });
           row.appendChild(c);
@@ -172,9 +172,9 @@ App.engines = App.engines || {};
               }
             } else {
               ctx.wrong(b);
-              if (q.miss() && !grid.classList.contains("revealed")) {
-                grid.classList.add("revealed"); ctx.flag(g.target);
-              }
+              q.miss(function () {
+                if (!grid.classList.contains("revealed")) { grid.classList.add("revealed"); ctx.flag(g.target); }
+              });
             }
           });
           grid.appendChild(b);
@@ -280,13 +280,13 @@ App.engines = App.engines || {};
         } else {
           ctx.wrong(slots.children[pos] || big);
           App.kb.light(chars[pos]);
-          if (q.miss()) {
+          q.miss(function () {
             ctx.flag(App.lower(item));
             for (let i = pos; i < chars.length; i++) fill(i, false);
             App.kb.light(chars.slice(pos).join(""), 2500);
             App.keyHandler = null;
             ctx.say(App.t("showAnswer")).then(function () { k++; setTimeout(next, 400); });
-          }
+          });
         }
         return true;
       });
@@ -332,12 +332,12 @@ App.engines = App.engines || {};
             k++; setTimeout(ask, 900);
           } else {
             ctx.wrong(c);
-            if (q.miss()) {
+            q.miss(function () {
               const good = cards[opts.indexOf(target)];
               good.classList.add("reveal"); ctx.flag(target);
               ctx.say(App.t("showAnswer"), { after: function () { return ctx.sound(target); } })
                 .then(function () { k++; setTimeout(ask, 500); });
-            }
+            });
           }
         });
         row.appendChild(c);
