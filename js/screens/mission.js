@@ -34,7 +34,7 @@ App.engines = App.engines || {};
       const ctx = {
         m: m, phaseId: phaseId, ex: ex, def: def, flames: exInfo.flames,
         unit: def.unit, kind: UNIT_KIND[def.unit],
-        maxMistakes: exInfo.flames >= 4 ? 3 : 2,
+        maxMistakes: 5,   // intentos fallidos antes de ofrecer ayuda
         stage: stage, instr: instr, panel: side,
         alive: function () { return App.runId === myRun; },
         say: function (text, opts) { return ctx.alive() ? instr.set(text, opts) : Promise.resolve(); },
@@ -47,10 +47,31 @@ App.engines = App.engines || {};
         },
         wrong: function (node) { App.ui.bounce(node); },
         flag: function (item, kind) { App.progress.flag(ctx.itemKey(item, kind)); },
-        // Contador de errores de una pregunta. miss() devuelve true cuando hay que mostrar la respuesta.
+        // Pregunta "¿Quieres ayuda?" con Sí / No. Devuelve una promesa con true o false.
+        offerHelp: function () {
+          return App.ui.dialog({ say: App.t("helpAsk"), buttons: [
+            { label: App.t("yes"), icon: "yes", value: true, primary: true },
+            { label: App.t("no"), icon: "no", value: false },
+          ] });
+        },
+        // Contador de errores de una pregunta. Tras maxMistakes errores se ofrece ayuda;
+        // si la persona dice que sí, se llama a onHelp (muestra la respuesta). Si dice que no,
+        // sigue intentando y se vuelve a ofrecer tras otros maxMistakes errores.
         question: function () {
-          let n = 0;
-          return { miss: function () { n++; return n >= ctx.maxMistakes; }, first: function () { return n === 0; }, count: function () { return n; } };
+          let total = 0, since = 0, asking = false;
+          return {
+            miss: function (onHelp) {
+              total++; since++;
+              if (since < ctx.maxMistakes || asking) return;
+              asking = true;
+              ctx.offerHelp().then(function (yes) {
+                asking = false; since = 0;
+                if (yes && ctx.alive() && onHelp) onHelp();
+              });
+            },
+            first: function () { return total === 0; },
+            count: function () { return total; },
+          };
         },
         setHint: function (fn) { App.owl.setClick(fn); },
         onKey: function (fn) { App.keyHandler = fn; },
